@@ -31,20 +31,49 @@ final class Database
         return $pdo;
     }
 
-    /**
-     * Выполняет создание таблицы notes, если она ещё не существует.
+        /**
+     * Создаёт таблицы categories и notes и обновляет схему существующей базы.
      *
      * @param PDO $pdo Активное подключение к SQLite.
      */
     private static function createTables(PDO $pdo): void
     {
         $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS categories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL
+            )'
+        );
+
+        $pdo->exec(
             'CREATE TABLE IF NOT EXISTS notes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
                 text TEXT NOT NULL,
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                category_id INTEGER NULL REFERENCES categories(id)
             )'
         );
+
+        self::addCategoryColumn($pdo);
+    }
+
+    /**
+     * Добавляет колонку category_id в таблицу notes старой базы.
+     * Существующие заметки получают category_id = NULL.
+     *
+     * @param PDO $pdo Активное подключение к SQLite.
+     */
+    private static function addCategoryColumn(PDO $pdo): void
+    {
+        $columns = $pdo->query('PRAGMA table_info(notes)')->fetchAll();
+
+        foreach ($columns as $column) {
+            if ($column['name'] === 'category_id') {
+                return;
+            }
+        }
+
+        $pdo->exec('ALTER TABLE notes ADD COLUMN category_id INTEGER NULL REFERENCES categories(id)');
     }
 }
