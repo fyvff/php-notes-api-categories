@@ -251,3 +251,33 @@ php -S 127.0.0.1:8000 -t public public/index.php
 - Запросы на `/api/categories` возвращали 404 `Route not found`. Оказалось, что я не добавил новые маршруты в `public/index.php`. Добавил, проверил ещё раз — стало 201.
 
 Старые тесты (`php tests/api.php`) после изменений тоже проходят.
+
+
+## Практическая работа 4. Проверка кода
+
+### Проверка оформления (PSR-12)
+
+Проверял командой `php phpcs.phar --standard=PSR12 src public`.
+
+Какие файлы проверял: `src/CategoryController.php`, `src/CategoryRepository.php`, `src/Database.php`, `src/NoteController.php`, `src/NoteRepository.php`, `src/Request.php`, `src/Response.php`, `public/index.php`.
+
+### Что нашёл
+
+1. **Во всех файлах строки заканчивались на CRLF** (`\r\n`), а по PSR-12 (п. 2.2) должно быть LF.
+   Что сделал: добавил файл `.gitattributes` со строкой `* text=auto eol=lf` и исправил файлы через `phpcbf`.
+
+2. **В `src/CategoryController.php` и `src/CategoryRepository.php` не было пустой строки в конце файла.** По PSR-12 (п. 2.2) файл должен заканчиваться переводом строки.
+   Что сделал: исправил через `phpcbf`.
+
+3. **У классов в `src/` нет namespace.** Это правило PSR-1, а PSR-12 его включает.
+   Что сделал: не стал исправлять. В исходном проекте нет namespace и автозагрузки, и пришлось бы менять все файлы. Остальные правила проверил с `--exclude=PSR1.Classes.ClassDeclaration` — ошибок нет.
+
+### Проверка правил проекта
+
+- SQL-запросы есть только в `NoteRepository` и `CategoryRepository`. В `Database` только создание и обновление таблиц. Всё правильно.
+- Все входные данные проверяются: `name`, `title`, `text`, `category_id` в теле запроса, `category_id` в адресе и `id` в URL. Всё правильно.
+- Данные в SQL передаются через параметры (`prepare` + `execute`). `query()` используется только там, где нет данных от пользователя. Всё правильно.
+
+### Повторная проверка
+
+После исправлений запустил `php tests/api.php` — всё OK. Ещё раз прошёл проверки из работы 3, результаты те же.
